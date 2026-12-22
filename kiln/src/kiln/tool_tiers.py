@@ -163,6 +163,8 @@ TIER_FULL: list[str] = [
     "i7_capture_snapshot",
     "i7_review_timelapse",
     "i7_gcode_position",
+    "i7_vlm_doctor",
+    "i7_vlm_review",
     "printer_snapshot",
     "webcam_stream",
     # --- Cost estimation ---

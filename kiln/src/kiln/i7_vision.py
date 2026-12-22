@@ -273,6 +273,9 @@ def review(
             if _delta(before, pixels[i - 1]) >= 0.15 and _delta(before, p) >= 0.15:
                 event = {
                     "kind": "persistent_scene_change",
+                    "before_frame_index": rows[i - 2]["frame_index"],
+                    "first_changed_frame_index": rows[i - 1]["frame_index"],
+                    "persistence_frame_index": row["frame_index"],
                     "first_observed_interval_seconds": [rows[i - 2]["elapsed_seconds"], rows[i - 1]["elapsed_seconds"]],
                     "confirmed_at_elapsed_seconds": row["elapsed_seconds"],
                     "note": "Review frames: normal model growth, toolhead/bed motion, camera movement or lighting can also cause this signal.",

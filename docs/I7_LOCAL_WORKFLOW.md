@@ -68,7 +68,7 @@ and cumulative bridge path length is not a bridge span. Arc paths may be
 unmeasured, tags may be missing, and no audit guarantees successful printing
 or independent cancellation/resume. An estimate is not measured print time.
 
-The five original tools are available in standard/full/all; the three visual evidence tools are in full/all.
+The five original tools are available in standard/full/all; the five visual evidence and VLM tools are in full/all.
 Nothing here modifies machine settings, starts/resumes a print or sends commands
 to a printer; use physical supervision and review the generated output.
 
@@ -127,11 +127,59 @@ fine or gradual defects can produce false negatives. A missing signal is
 not a safety result. Manually review candidate frames; do not automate
 resumption or other machine commands.
 
+## On-device multimodal review (full/all tiers)
+
+The local visual model is optional. Use a trusted llama.cpp build with
+llama-mtmd-cli, a compatible quantized GGUF model and vision projector.
+The tested Mac configuration used MiniCPM-V 4.7 1B Q4_K_M and its matching
+F16 4x projector (approximately 1.5 GiB together), llama.cpp build 11551,
+Apple Silicon Metal and the installed Kiln Python environment. No model
+weights or private configurations are distributed by this fork.
+
+    export KILN_I7_VLM_CLI=/path/to/llama-mtmd-cli
+    export KILN_I7_VLM_MODEL=/path/to/model.gguf
+    export KILN_I7_VLM_MMPROJ=/path/to/mmproj.gguf
+    python -m kiln.i7_vlm doctor
+    python -m kiln.i7_vlm review capture.jpg
+
+Use a local workspace-relative JPEG or PNG. Set a normalized ROI that only
+contains the printer bed; the cropped image and temporary schema stay in a
+private temporary directory inside the workspace. The model sees no
+original un-cropped frame. CPU execution can be selected with
+--gpu-layers 0 if your installed runtime supports the model. The standalone
+CLI does not initialize the printer-control service.
+
+| Tool | Effect |
+|---|---|
+| i7_vlm_doctor | Check local configuration without loading the model |
+| i7_vlm_review | Analyze one to three selected bed images using the local, schema-constrained VLM |
+
+For timelapses, first call i7_review_timelapse. Candidate events now include
+before_frame_index, first_changed_frame_index and persistence_frame_index,
+which let you select a few original frames for VLM review instead of
+running inference over every frame. For frame time-to-layer association
+provide recorded capture_elapsed_seconds, gcode and same_gcode_confirmed
+only when the exact job G-code has been independently verified.
+The model reports visible candidate loose filament, raised edges,
+displaced parts, no obvious visible issue, or uncertainty. It cannot
+determine success, completion or safe resumption. Unclear input, rejected
+quality, malformed JSON, timeout or failed inference all produce uncertainty;
+the system must not interpret uncertainty as normal. Mac verification on
+three low-resolution real historical print images produced three uncertain
+results within about 5.6 seconds total. This measures runtime/contract
+behavior, not detection accuracy. Better lighting/framing and a human-
+labelled test set are required to quantify false positives and negatives.
+
+The CLI contract uses local filesystem paths and has no server dependency.
+Android/Termux portability still requires a compatible ARM64 llama.cpp
+multimodal executable, local compatible GGUFs and Python dependencies.
+Android acceleration and throughput have NOT been validated on a phone.
+
 ## Tests
 
 From the kiln package directory, run:
 
-    python -m pytest tests/test_i7_vision.py tests/test_i7_local.py tests/test_plugin_loader.py tests/test_tool_tiers.py tests/test_slicer_creality.py -q
+    python -m pytest tests/test_i7_vlm.py tests/test_i7_vision.py tests/test_i7_local.py tests/test_plugin_loader.py tests/test_tool_tiers.py tests/test_slicer_creality.py -q
 
 The tests use synthetic files and mocked subprocesses; actual Mac offline
 regression was performed with the installed Creality Print 7.3.3.6461 engine

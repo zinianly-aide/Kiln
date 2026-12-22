@@ -220,6 +220,8 @@ def test_plugin_registered_with_appropriate_annotations():
 
     plugin.register(RecordingMCP())
     assert set(tools) == {
+        "i7_vlm_doctor",
+        "i7_vlm_review",
         "i7_capture_snapshot",
         "i7_review_timelapse",
         "i7_gcode_position",
@@ -234,7 +236,13 @@ def test_plugin_registered_with_appropriate_annotations():
     assert not tools["i7_slice_models"].model_dump(by_alias=True)["readOnlyHint"]
     assert not tools["i7_slice_models"].model_dump(by_alias=True)["destructiveHint"]
     assert set(tools) <= set(TIER_FULL)
-    assert set(tools) - {"i7_capture_snapshot", "i7_review_timelapse", "i7_gcode_position"} <= set(TIER_STANDARD)
+    assert set(tools) - {
+        "i7_capture_snapshot",
+        "i7_review_timelapse",
+        "i7_gcode_position",
+        "i7_vlm_doctor",
+        "i7_vlm_review",
+    } <= set(TIER_STANDARD)
     assert tools["i7_review_timelapse"].model_dump(by_alias=True)["readOnlyHint"]
     assert not tools["i7_capture_snapshot"].model_dump(by_alias=True)["readOnlyHint"]
 

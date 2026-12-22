@@ -5,7 +5,7 @@ from __future__ import annotations
 from subprocess import TimeoutExpired
 from typing import Any
 
-from kiln import i7_local, i7_models, i7_vision
+from kiln import i7_local, i7_models, i7_vision, i7_vlm
 from kiln.tool_annotations import creates, read_only
 
 
@@ -154,6 +154,37 @@ class _I7LocalToolsPlugin:
                     **i7_vision.lookup(file, elapsed_seconds, file_position, reported_file_size, same_gcode_confirmed),
                 }
             except (ValueError, OSError) as exc:
+                return {"success": False, "message": str(exc)}
+
+        @mcp.tool(annotations=read_only("Check local i7 vision model configuration"))
+        def i7_vlm_doctor() -> dict:
+            """Check the operator-configured local llama.cpp CLI and GGUF files."""
+            return i7_vlm.doctor()
+
+        @mcp.tool(annotations=read_only("Review selected i7 bed images with local VLM"))
+        def i7_vlm_review(
+            files: list[str],
+            roi: list[float] | None = None,
+            gpu_layers: int = 99,
+            capture_elapsed_seconds: list[float] | None = None,
+            gcode: str | None = None,
+            same_gcode_confirmed: bool = False,
+        ) -> dict:
+            """Run the configured offline VLM on one to three selected workspace stills.
+
+            Use frame indices from i7_review_timelapse to choose evidence.
+            Crop ONLY the actual printer bed. An unclear image or invalid
+            result is uncertain, never normal. This is not a defect or
+            safety certificate. Optional time mapping requires matching
+            G-code and recorded job elapsed time for every still. No remote
+            model, uploads, printer commands or automatic interventions.
+            """
+            try:
+                return {
+                    "success": True,
+                    **i7_vlm.review(files, roi, gpu_layers, capture_elapsed_seconds, gcode, same_gcode_confirmed),
+                }
+            except (ValueError, OSError, TimeoutExpired) as exc:
                 return {"success": False, "message": str(exc)}
 
 
