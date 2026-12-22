@@ -55,6 +55,11 @@ TIER_STANDARD: list[str] = TIER_ESSENTIAL + [
     "marketplace_info",
     # Slicing
     "slice_model",
+    "i7_local_doctor",
+    "i7_slice_models",
+    "i7_audit_gcode",
+    "i7_create_plate",
+    "i7_arrange_stls",
     "slice_and_print",
     "find_slicer",
     # Cost & materials
@@ -147,6 +152,11 @@ TIER_FULL: list[str] = [
     "list_model_categories",
     # --- Slicing ---
     "slice_model",
+    "i7_local_doctor",
+    "i7_slice_models",
+    "i7_audit_gcode",
+    "i7_create_plate",
+    "i7_arrange_stls",
     "find_slicer",
     "slice_and_print",
     # --- Monitoring & snapshots ---

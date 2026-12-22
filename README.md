@@ -672,3 +672,10 @@ Also listed on [Smithery](https://smithery.ai/servers/codeofaxel/kiln) and LobeH
 ## Trademarks
 
 [OctoPrint is a registered trademark](https://octoprint.org). Other product and company names are trademarks of their respective owners; Kiln is not affiliated with or endorsed by them.
+
+## SparkX i7 local slicing extension (fork)
+
+This fork adds an optional, offline i7 workflow using Creality Print's installed
+vendor presets, independent STL/core-3MF slicing and pre-print G-code auditing.
+See [the local i7 workflow](docs/I7_LOCAL_WORKFLOW.md). No printer commands are
+sent by these extension tools.
