@@ -219,12 +219,24 @@ def test_plugin_registered_with_appropriate_annotations():
             return decorate
 
     plugin.register(RecordingMCP())
-    assert set(tools) == {"i7_local_doctor", "i7_slice_models", "i7_audit_gcode", "i7_create_plate", "i7_arrange_stls"}
+    assert set(tools) == {
+        "i7_capture_snapshot",
+        "i7_review_timelapse",
+        "i7_gcode_position",
+        "i7_local_doctor",
+        "i7_slice_models",
+        "i7_audit_gcode",
+        "i7_create_plate",
+        "i7_arrange_stls",
+    }
     assert tools["i7_local_doctor"].model_dump(by_alias=True)["readOnlyHint"]
     assert tools["i7_audit_gcode"].model_dump(by_alias=True)["readOnlyHint"]
     assert not tools["i7_slice_models"].model_dump(by_alias=True)["readOnlyHint"]
     assert not tools["i7_slice_models"].model_dump(by_alias=True)["destructiveHint"]
-    assert set(tools) <= set(TIER_STANDARD) & set(TIER_FULL)
+    assert set(tools) <= set(TIER_FULL)
+    assert set(tools) - {"i7_capture_snapshot", "i7_review_timelapse", "i7_gcode_position"} <= set(TIER_STANDARD)
+    assert tools["i7_review_timelapse"].model_dump(by_alias=True)["readOnlyHint"]
+    assert not tools["i7_capture_snapshot"].model_dump(by_alias=True)["readOnlyHint"]
 
 
 def test_full_registry_exposes_i7_tools():

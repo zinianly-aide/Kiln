@@ -1,6 +1,6 @@
 # Local SparkX i7 workflow (fork extension)
 
-This fork adds five opt-in Kiln MCP tools for offline slicing and analysis with
+This fork adds opt-in Kiln MCP tools for offline slicing, visual evidence review and analysis with
 the locally installed Creality Print application. It uses Kiln's existing
 Creality CLI adapter and process runner rather than a second MCP server.
 
@@ -68,15 +68,70 @@ and cumulative bridge path length is not a bridge span. Arc paths may be
 unmeasured, tags may be missing, and no audit guarantees successful printing
 or independent cancellation/resume. An estimate is not measured print time.
 
-The new tools are available in the standard/full/all MCP tiers.
+The five original tools are available in standard/full/all; the three visual evidence tools are in full/all.
 Nothing here modifies machine settings, starts/resumes a print or sends commands
 to a printer; use physical supervision and review the generated output.
+
+## Visual evidence and estimated layer timeline (full/all tiers)
+
+The visual extension is local and opt-in. It does not start a print, change
+machine state, upload camera media, install a service, or promise safe
+unattended printing. Configure an operator-owned camera aimed only at the
+printer bed. The default normalized ROI is [0.05, 0.04, 0.95, 0.47]; adjust
+it to the actual camera viewpoint.
+
+| Tool | Effect |
+|---|---|
+| i7_capture_snapshot | Read existing trusted capture provider once and save a private JPEG in the workspace if available |
+| i7_review_timelapse | Review up to 120 chronological stills or sampled local video frames for image quality and persistent changes |
+| i7_gcode_position | Map elapsed time to an estimated M73 layer bracket, or a confirmed matching G-code byte position to a candidate layer |
+
+For snapshot capture, an operator can provide a **previously reviewed
+read-only** Python script via KILN_I7_SNAPSHOT_SCRIPT. No MCP input can select
+the script, its arguments, arbitrary URLs or endpoints. The script is
+trusted local code, invoked without arguments, and uses this stdout contract:
+
+    STATUS:{"active":true,"state":"printing","duration":120,"file_position":12345,"file_size":123456}
+    JPEG_BASE64:<base64 JPEG bytes if available>
+
+If the provider returns status only (e.g. inactive/paused), Kiln explicitly
+reports that no frame was captured. Only selected status fields are
+returned. Images are stored in the local workspace with private file
+permissions; review that workspace's permissions and retention policy.
+Never commit camera settings, photos or print-job data.
+
+For chronological stills with irregular timestamps, supply
+capture_elapsed_seconds (one monotonic job-elapsed value per image). For a
+video (MP4/MOV/MKV), install FFmpeg locally and supply the actual acquisition
+interval between original frames, **not** playback frame duration. An
+optional stride samples every Nth source frame. Bounded processing stops
+after 120 sampled frames and reports truncation. For example:
+
+    {"files":["capture.mp4"],"capture_interval_seconds":15,"video_stride":4,"gcode":"job.gcode"}
+
+If a timelapse was captured once per layer, intervals are usually not
+constant; use actual recorded per-frame elapsed times as ordered stills.
+Do not use an unrelated G-code file for layer mapping. Estimated time is
+mapped against M73 percent markers with a surrounding layer range; warm-up,
+pauses and speed adjustments may shift the actual layer. A byte position
+requires independent confirmation that the file is identical plus exact
+reported file size. It indicates parser location, not completion of
+extrusion.
+
+The image heuristic flags extreme darkness, exposure, low contrast and a
+persistent scene change above a 15% changed-pixel threshold (after
+subtracting uniform brightness changes). It does NOT classify spaghetti,
+adhesion, warping or completed parts. Normal bed/toolhead movement,
+different lighting and viewpoint changes can produce false positives;
+fine or gradual defects can produce false negatives. A missing signal is
+not a safety result. Manually review candidate frames; do not automate
+resumption or other machine commands.
 
 ## Tests
 
 From the kiln package directory, run:
 
-    python -m pytest tests/test_i7_local.py tests/test_plugin_loader.py tests/test_tool_tiers.py tests/test_slicer_creality.py -q
+    python -m pytest tests/test_i7_vision.py tests/test_i7_local.py tests/test_plugin_loader.py tests/test_tool_tiers.py tests/test_slicer_creality.py -q
 
 The tests use synthetic files and mocked subprocesses; actual Mac offline
 regression was performed with the installed Creality Print 7.3.3.6461 engine

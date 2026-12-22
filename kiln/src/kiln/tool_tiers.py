@@ -160,6 +160,9 @@ TIER_FULL: list[str] = [
     "find_slicer",
     "slice_and_print",
     # --- Monitoring & snapshots ---
+    "i7_capture_snapshot",
+    "i7_review_timelapse",
+    "i7_gcode_position",
     "printer_snapshot",
     "webcam_stream",
     # --- Cost estimation ---

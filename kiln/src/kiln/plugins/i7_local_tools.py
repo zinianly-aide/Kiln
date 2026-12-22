@@ -5,7 +5,7 @@ from __future__ import annotations
 from subprocess import TimeoutExpired
 from typing import Any
 
-from kiln import i7_local, i7_models
+from kiln import i7_local, i7_models, i7_vision
 from kiln.tool_annotations import creates, read_only
 
 
@@ -88,6 +88,72 @@ class _I7LocalToolsPlugin:
             try:
                 return {"success": True, **i7_models.arrange(files, output, bed_x, bed_y, gap)}
             except (ValueError, OSError, TimeoutExpired) as exc:
+                return {"success": False, "message": str(exc)}
+
+        @mcp.tool(annotations=creates("Capture local i7 print evidence"))
+        def i7_capture_snapshot(roi: list[float] | None = None) -> dict:
+            """Read one frame using the operator's trusted local snapshot provider.
+
+            Stores the JPEG in the private workspace if available. ROI is a
+            normalized [left, top, right, bottom] crop of the printer bed.
+            No command is sent to the printer; reports image quality only.
+            """
+            try:
+                return {"success": True, **i7_vision.snapshot(roi)}
+            except (ValueError, OSError, TimeoutExpired) as exc:
+                return {"success": False, "message": str(exc)}
+
+        @mcp.tool(annotations=read_only("Review i7 timelapse or ordered stills"))
+        def i7_review_timelapse(
+            files: list[str],
+            capture_interval_seconds: float,
+            first_elapsed_seconds: float = 0,
+            video_stride: int = 1,
+            roi: list[float] | None = None,
+            gcode: str | None = None,
+            capture_elapsed_seconds: list[float] | None = None,
+        ) -> dict:
+            """Review chronological workspace JPEG/PNG files or one MP4/MOV/MKV.
+
+            Provide original real-time capture interval, NOT video playback
+            interval, or per-still recorded capture_elapsed_seconds for irregular sampling. Optional matching G-code maps candidate events to
+            approximate layer ranges. Signals are heuristic, not diagnosis.
+            """
+            try:
+                return {
+                    "success": True,
+                    **i7_vision.review(
+                        files,
+                        capture_interval_seconds,
+                        first_elapsed_seconds,
+                        video_stride,
+                        roi,
+                        gcode,
+                        capture_elapsed_seconds,
+                    ),
+                }
+            except (ValueError, OSError, TimeoutExpired) as exc:
+                return {"success": False, "message": str(exc)}
+
+        @mcp.tool(annotations=read_only("Map i7 evidence to G-code layer"))
+        def i7_gcode_position(
+            file: str,
+            elapsed_seconds: float | None = None,
+            file_position: int | None = None,
+            reported_file_size: int | None = None,
+            same_gcode_confirmed: bool = False,
+        ) -> dict:
+            """Estimate layer from elapsed time using M73, or map a verified file byte position.
+
+            Byte position is only valid with independently confirmed matching
+            G-code and exact file size. It is not proof of completed extrusion.
+            """
+            try:
+                return {
+                    "success": True,
+                    **i7_vision.lookup(file, elapsed_seconds, file_position, reported_file_size, same_gcode_confirmed),
+                }
+            except (ValueError, OSError) as exc:
                 return {"success": False, "message": str(exc)}
 
 
